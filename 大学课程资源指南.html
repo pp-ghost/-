@@ -1,0 +1,479 @@
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大学课程资源指南</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        dark: '#1E293B',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .search-focus {
+                @apply ring-2 ring-primary/50 ring-offset-2;
+            }
+            .card-hover {
+                @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+            }
+            .fade-in {
+                animation: fadeIn 0.3s ease-in-out;
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+    <!-- 导航 -->
+    <header class="py-4 px-6 bg-white shadow-sm">
+        <div class="flex items-center justify-center">
+            <i class="fa fa-book text-primary text-2xl mr-2"></i>
+            <h1 class="text-xl font-bold text-dark">大学课程资源指南</h1>
+        </div>
+    </header>
+
+    <!-- 主要内容 -->
+    <main class="flex-grow flex flex-col items-center justify-center px-4 py-12">
+        <div class="w-full max-w-2xl text-center mb-8">
+            <h2 class="text-[clamp(1.8rem,4vw,2.8rem)] font-bold text-dark mb-6">输入课程题目</h2>
+            
+            <!-- 搜索框 -->
+            <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <i class="fa fa-search text-gray-400 text-lg"></i>
+                </div>
+                <input type="text" id="search-input" class="w-full pl-12 pr-4 py-4 rounded-xl border border-gray-300 focus:outline-none focus:search-focus transition-all text-lg">
+                <button id="search-button" class="absolute right-2 top-2 bg-primary text-white px-5 py-2 rounded-lg hover:bg-primary/90 transition-colors">
+                    搜索
+                </button>
+            </div>
+        </div>
+        
+        <!-- 搜索结果区域 -->
+        <section id="search-results" class="w-full max-w-4xl hidden">
+            <!-- 结果统计和筛选 -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 px-4">
+                <div id="results-count" class="text-gray-500 mb-4 md:mb-0">
+                    显示 <span class="font-medium">0</span> 个结果
+                </div>
+                
+                <div class="flex space-x-3">
+                    <select id="filter-category" class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:search-focus">
+                        <option value="all">全部分类</option>
+                        <option value="math">数学</option>
+                        <option value="english">英语</option>
+                        <option value="design">设计资源</option>
+                        <option value="development">开发资源</option>
+                        <option value="physical">物理</option>
+                        <option value="program">信息技术</option>
+                    </select>
+                    
+                    <select id="sort-options" class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:search-focus">
+                        <option value="relevance">相关度</option>
+                        <option value="date">最新添加</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- 结果列表 -->
+            <div id="results-container" class="grid grid-cols-1 gap-4 px-4">
+                <!-- 初始状态提示 -->
+                <div class="col-span-1 bg-white rounded-xl shadow-sm p-10 text-center">
+                    <i class="fa fa-search text-gray-300 text-6xl mb-6"></i>
+                    <h3 class="text-xl font-medium text-gray-700 mb-3">开始搜索</h3>
+                    <p class="text-gray-500">输入关键词查找相关资源</p>
+                </div>
+            </div>
+            
+            <!-- 加载更多按钮 -->
+            <div class="mt-8 text-center">
+                <button id="load-more" class="px-6 py-3 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors hidden">
+                    加载更多 <i class="fa fa-chevron-down ml-1"></i>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- 公告模态框 -->
+        <div id="announcement-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-white rounded-xl shadow-lg max-w-md w-full">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-xl font-medium text-gray-900 flex items-center">
+                            <i class="fa fa-bullhorn text-primary mr-2"></i>
+                            重要公告
+                        </h3>
+                        <button id="close-announcement" class="text-gray-400 hover:text-gray-600 transition-colors">
+                            <i class="fa fa-times text-xl"></i>
+                        </button>
+                    </div>
+                    <div class="text-gray-600 mb-6 leading-relaxed">
+                        <p class="mb-3">欢迎使用大学课程资源指南！本站为大一大二的同学们搜集了大量课程资源，资源全部来自网络并提供链接。</p>
+                        <p class="mb-3">每门科目提供2-3个资源，全部是精挑细选，质量高，且能满足不同同学的需要</p>
+                        <p>请使用搜索框查找您需要的课程资源。祝你大学生活愉快，学业顺利。</p>
+                    </div>
+                    <div class="flex justify-end">
+                        <button id="confirm-announcement" class="px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg transition-colors">
+                            我知道了
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 简介模态框 -->
+        <div id="intro-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden fade-in">
+            <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+                <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                    <h3 id="modal-title" class="text-xl font-bold text-dark"></h3>
+                    <button id="close-modal" class="text-gray-400 hover:text-gray-600 transition-colors">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <a id="modal-url" href="" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline flex items-center">
+                            <i class="fa fa-link mr-2"></i>
+                            <span class="truncate max-w-[80%]"></span>
+                        </a>
+                    </div>
+                    <div class="mb-4">
+                        <h4 class="text-sm font-medium text-gray-500 mb-2">详细介绍</h4>
+                        <p id="modal-description" class="text-gray-700"></p>
+                    </div>
+                    <div class="mb-4">
+                        <h4 class="text-sm font-medium text-gray-500 mb-2">分类</h4>
+                        <span id="modal-category" class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-xs"></span>
+                    </div>
+
+                </div>
+                <div class="p-6 border-t border-gray-100 flex justify-end">
+                    <a id="modal-visit-btn" href="" target="_blank" rel="noopener noreferrer" class="bg-primary text-white px-5 py-2 rounded-lg hover:bg-primary/90 transition-colors">
+                        访问链接 <i class="fa fa-external-link ml-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-white py-6 border-t border-gray-100 mt-12">
+        <div class="container mx-auto px-6 text-center text-gray-500 text-sm">
+            <p>© 2023 大学课程资源指南</p>
+        </div>
+    </footer>
+
+    <script>
+        // 模拟资源数据
+        const resourcesData = [
+            {
+                id: 1,
+                title: "宋浩老师【线性代数】",
+                url: "https://www.bilibili.com/video/BV1aW411Q7x1/?spm_id_from=333.337.search-card.all.click&vd_source=892910cfcf2b63a30a6b5ad24e4e1a48",
+                description: "目标分数60-90，总时长41小时",
+                detailedIntro: "宋浩老师的课程资源适合平时跟着上课进度学习，不适合考前恶补，课程内容详细易懂，从基础到进阶涵盖全面。另外宋浩老师的视频是录制现场教学的，相比于其他网上资源一板一眼地讲解考点，这个系列的视频更接近大学课堂，具体表现在讲解更为细致，且有较多与学生的互动。同时由于宋浩老师幽默的上课风格以及时常在教学时“夹带私货“，有时甚至有种在刷剧的既视感。不急于应付考试的同学观看宋浩老师的视频，虽然可能要多花一点时间，但却能让你在愉悦的心情中学会数学",
+                category: "math",
+                addedDate: "2023-05-10"
+            },
+            {
+                id: 2,
+                title: "宋浩老师【高等数学（微积分）】",
+                url: "https://www.bilibili.com/video/BV1Eb411u7Fw/?spm_id_from=333.337.search-card.all.click&vd_source=892910cfcf2b63a30a6b5ad24e4e1a48",
+                description: "目标分数60-90，总时长100小时（上下学期各50小时左右）",
+                detailedIntro: "宋浩老师的课程资源适合平时跟着上课进度学习，不适合考前恶补，课程内容详细易懂，从基础到进阶涵盖全面。另外宋浩老师的视频是录制现场教学的，相比于其他网上资源一板一眼地讲解考点，这个系列的视频更接近大学课堂，具体表现在讲解更为细致，且有较多与学生的互动。同时由于宋浩老师幽默的上课风格以及时常在教学时“夹带私货“，有时甚至有种在刷剧的既视感。不急于应付考试的同学观看宋浩老师的视频，虽然可能要多花一点时间，但却能让你在愉悦的心情中学会数学",
+                category: "math",
+                addedDate: "2023-04-15"
+            },
+            {
+                id: 3,
+                title: "猴博士【大学物理】",
+                url: "https://www.bilibili.com/video/BV1L5411b7eB?spm_id_from=333.788.videopod.episodes&vd_source=892910cfcf2b63a30a6b5ad24e4e1a48",
+                description: "目标分数60-75，视频时长1.5小时（免费部分，其中上下两学期各占一半），免费内容占总内容的一半",
+                detailedIntro: "猴博士的课程堪称广大“学渣”的福音，作为一门速成课它的质量几乎在同类课程中无人能及。在这个系列中尤其推荐下学期的光学和电磁学部分，免费且把这两个板块中复杂的概念及难点解释的非常清楚。",
+                category: "physical",
+                addedDate: "2023-03-20"
+            },
+            {
+                id: 4,
+                title: "猴博士【高等数学（微积分）】",
+                url: "https://www.bilibili.com/video/BV1JK4y1e7Ue/?spm_id_from=333.337.search-card.all.click&vd_source=892910cfcf2b63a30a6b5ad24e4e1a48",
+                description: "目标分数60-75，视频时长1小时（免费部分），免费部分占总内容一半",
+                detailedIntro: "猴博士的课程堪称广大“学渣”的福音，作为一门速成课它的质量几乎在同类课程中无人能及。高数系列的最大特点是以关键概念+典型例题的方式，让你迅速掌握知识要点并用于解题，同时还配套了非常详细的总结性pdf文档。适合愿意破费来挽救自己期末考试的同学。",
+                category: "math",
+                addedDate: "2023-06-05"
+            },
+            {
+                id: 5,
+                title: "瑞斯拜【四级英语写作】",
+                url: "https://www.bilibili.com/video/BV1pAJGzBEPM/?spm_id_from=333.337.search-card.all.click&vd_source=892910cfcf2b63a30a6b5ad24e4e1a48",
+                description: "目标分数：425通过四级，视频时长1小时（考前应急，前3集，13，19集），5.5小时（总时长）",
+                detailedIntro: "瑞斯拜的作文课面向英语基础薄弱的同学，总结了近年来四级的作文题材，并根据不同题材给出了一套简单的写作模板，模板往往是开头，结尾，及中间过渡段万金油的长句，一句语法正确，用词高级的话中只需更换1至2个单词就能应对不同的考题。同时由于课程面对的是基础薄弱的同学，讲解十分细致友好，不管什么英语水平都能听懂。",
+                category: "english",
+                addedDate: "2023-01-10"
+            },
+            {
+                id: 6,
+                title: "张云翼【大学物理】（第一学期）",
+                url: "https://www.bilibili.com/video/BV1VS411A75c/?spm_id_from=333.337.search-card.all.click&vd_source=892910cfcf2b63a30a6b5ad24e4e1a48",
+                description: "目标分数70-95，视频时长4小时（上学期）7小时（下学期），只推荐上学期部分。",
+                detailedIntro: "张云翼的物理课比起猴博士更侧重讲解原理，虽然总时长和猴博士接近，但需要花更多时间消化内容，同时运用到实际解题也需要一定的练习和思考。但这样学习的优点也很明显，当真正掌握内容后能更加灵活地应对各种题目，考试时不会因为题型变化或难度提高而束手无策，大概率能取得高分。同时也为之后继续深入学习物理打下了基础。ps:第二学期的部分仅就干货内容上质量也很高，不推荐的理由是老师的讲解有点模糊，适合自己看课件自学，不能太依赖老师讲解。",
+                category: "physical",
+                addedDate: "2023-02-18"
+            },
+            {
+                id: 7,
+                title: "宋浩老师【概率论与数理统计】",
+                url: "https://www.bilibili.com/video/BV1ot411y7mU/?spm_id_from=333.337.search-card.all.click&vd_source=892910cfcf2b63a30a6b5ad24e4e1a48",
+                description: "目标分数60-90，视频时长71小时。",
+                detailedIntro: "宋浩老师的课程资源适合平时跟着上课进度学习，不适合考前恶补，课程内容详细易懂，从基础到进阶涵盖全面。另外宋浩老师的视频是录制现场教学的，相比于其他网上资源一板一眼地讲解考点，这个系列的视频更接近大学课堂，具体表现在讲解更为细致，且有较多与学生的互动。同时由于宋浩老师幽默的上课风格以及时常在教学时“夹带私货“，有时甚至有种在刷剧的既视感。不急于应付考试的同学观看宋浩老师的视频，虽然可能要多花一点时间，但却能让你在愉悦的心情中学会数学",
+                category: "math",
+                addedDate: "2023-05-22"
+            },
+            {
+                id: 8,
+                title: "猴博士【程序设计基础（C语言）】",
+                url: "https://www.bilibili.com/video/BV15K411K7bp/?spm_id_from=333.337.search-card.all.click",
+                description: "目标分数70-80，视频时长1小时（免费部分），免费内容占总内容六分之一",
+                detailedIntro: "如果你之前没接触过C语言，强力推荐猴博士的C语言课，网上的其他课程讲解C语言时都存在信息冗杂，且存在许多不适合新手理解以及对考试无用的内容。猴博士的C语言课讲解精炼，程序语言到生成结果直观移易懂，虽然免费的课程不多，但至少能让毫无基础的你上手。后续课程若不想花钱可自学，程序设计入门难，但熟悉后学习难度会大幅下降，建议多看教材多亲手尝试。相信自己，眼下的迷惘只是暂时的。",
+                category: "program",
+                addedDate: "2023-04-30"
+            }
+        ];
+
+        // DOM 元素
+        const searchInput = document.getElementById('search-input');
+        const searchButton = document.getElementById('search-button');
+        const resultsContainer = document.getElementById('results-container');
+        const resultsCount = document.getElementById('results-count');
+        const filterCategory = document.getElementById('filter-category');
+        const sortOptions = document.getElementById('sort-options');
+        const loadMoreButton = document.getElementById('load-more');
+        const searchResultsSection = document.getElementById('search-results');
+        const introModal = document.getElementById('intro-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalUrl = document.getElementById('modal-url');
+        const modalDescription = document.getElementById('modal-description');
+        const modalCategory = document.getElementById('modal-category');
+        const modalVisitBtn = document.getElementById('modal-visit-btn');
+        const closeModal = document.getElementById('close-modal');
+        const announcementModal = document.getElementById('announcement-modal');
+        const closeAnnouncement = document.getElementById('close-announcement');
+
+        // 搜索功能
+        function performSearch(query = '', category = 'all', sortBy = 'relevance') {
+            // 显示搜索结果区域
+            searchResultsSection.classList.remove('hidden');
+            
+            let results = resourcesData.filter(link => {
+                // 搜索词匹配逻辑
+                const matchesQuery = query === '' || 
+                    link.title.toLowerCase().includes(query.toLowerCase()) ||
+                    link.description.toLowerCase().includes(query.toLowerCase());
+                
+                // 分类筛选逻辑
+                const matchesCategory = category === 'all' || link.category === category;
+                
+                return matchesQuery && matchesCategory;
+            });
+            
+            // 排序逻辑
+            if (sortBy === 'date') {
+                results.sort((a, b) => new Date(b.addedDate) - new Date(a.addedDate));
+            }
+            
+            displayResults(results);
+            updateResultsCount(results.length);
+            
+            // 显示或隐藏加载更多按钮
+            loadMoreButton.classList.toggle('hidden', results.length <= 8);
+        }
+
+        // 显示搜索结果
+        function displayResults(results) {
+            if (results.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="col-span-1 bg-white rounded-xl shadow-sm p-10 text-center">
+                        <i class="fa fa-search text-gray-300 text-6xl mb-6"></i>
+                        <h3 class="text-xl font-medium text-gray-700 mb-3">未找到结果</h3>
+                        <p class="text-gray-500">尝试使用不同的关键词或筛选条件</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            resultsContainer.innerHTML = results.map(link => `
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden card-hover">
+                    <div class="p-5">
+                        <div class="flex flex-col md:flex-row md:items-start justify-between">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center mb-2">
+                                    <a href="${link.url}" target="_blank" rel="noopener noreferrer" class="text-primary hover:text-primary/80 font-medium text-lg truncate">
+                                        ${link.title}
+                                    </a>
+                                    <span class="ml-2 text-gray-400 text-sm">
+                                        <i class="fa fa-external-link"></i>
+                                    </span>
+                                </div>
+                                <p class="text-gray-600 mb-3 line-clamp-2">${link.description}</p>
+                                <button class="view-intro text-sm text-primary hover:text-primary/80 flex items-center" data-id="${link.id}">
+                                    <i class="fa fa-info-circle mr-1"></i> 查看简介
+                                </button>
+                            </div>
+                            <div class="mt-3 md:mt-0 md:ml-4 flex flex-col items-end">
+                                <span class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-xs capitalize">
+                                    ${getCategoryName(link.category)}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // 为简介按钮添加事件监听
+            document.querySelectorAll('.view-intro').forEach(button => {
+                button.addEventListener('click', () => {
+                    const linkId = parseInt(button.getAttribute('data-id'));
+                    openIntroModal(linkId);
+                });
+            });
+        }
+
+        // 公告功能
+        function showAnnouncement() {
+            // 检查localStorage中是否已经显示过公告
+            const hasSeenAnnouncement = localStorage.getItem('hasSeenAnnouncement') === 'true';
+            
+            if (!hasSeenAnnouncement) {
+                // 显示公告模态框
+                announcementModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        function closeAnnouncementModal() {
+            // 关闭公告模态框并记录到localStorage
+            announcementModal.classList.add('hidden');
+            document.body.style.overflow = '';
+            localStorage.setItem('hasSeenAnnouncement', 'true');
+        }
+
+        // 打开简介模态框
+        function openIntroModal(linkId) {
+            const link = resourcesData.find(item => item.id === linkId);
+            if (!link) return;
+            
+            // 填充模态框内容
+            modalTitle.textContent = link.title;
+            modalUrl.href = link.url;
+            modalUrl.querySelector('span').textContent = link.url;
+            modalDescription.textContent = link.detailedIntro;
+            modalCategory.textContent = getCategoryName(link.category);
+            modalVisitBtn.href = link.url;
+            
+            // 显示模态框
+            introModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden'; // 防止背景滚动
+        }
+
+        // 关闭简介模态框
+        function closeIntroModal() {
+            introModal.classList.add('hidden');
+            document.body.style.overflow = ''; // 恢复背景滚动
+        }
+
+        // 更新结果计数
+        function updateResultsCount(count) {
+            resultsCount.innerHTML = `显示 <span class="font-medium">${count}</span> 个结果`;
+        }
+
+        // 获取分类的中文名称
+        function getCategoryName(category) {
+            const categories = {
+                'tools': '工具',
+                'learning': '学习资源',
+                'design': '设计资源',
+                'development': '开发资源',
+                'math': '数学',
+                'others': '其他'
+            };
+            return categories[category] || category;
+        }
+
+        // 事件监听
+        searchButton.addEventListener('click', () => {
+            performSearch(searchInput.value, filterCategory.value, sortOptions.value);
+        });
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                performSearch(searchInput.value, filterCategory.value, sortOptions.value);
+            }
+        });
+
+        filterCategory.addEventListener('change', () => {
+            performSearch(searchInput.value, filterCategory.value, sortOptions.value);
+        });
+
+        sortOptions.addEventListener('change', () => {
+            performSearch(searchInput.value, filterCategory.value, sortOptions.value);
+        });
+
+        loadMoreButton.addEventListener('click', () => {
+            // 模拟加载更多功能
+            loadMoreButton.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> 加载中...';
+            
+            setTimeout(() => {
+                loadMoreButton.innerHTML = '加载更多 <i class="fa fa-chevron-down ml-1"></i>';
+                loadMoreButton.classList.add('hidden');
+                // 实际应用中这里会加载更多结果
+            }, 1000);
+        });
+
+        // 关闭模态框事件
+        closeModal.addEventListener('click', closeIntroModal);
+        introModal.addEventListener('click', (e) => {
+            // 点击模态框背景关闭
+            if (e.target === introModal) {
+                closeIntroModal();
+            }
+        });
+
+        // 按ESC键关闭模态框
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !introModal.classList.contains('hidden')) {
+                closeIntroModal();
+            } else if (e.key === 'Escape' && !announcementModal.classList.contains('hidden')) {
+                closeAnnouncementModal();
+            }
+        });
+
+        // 关闭公告模态框事件
+        closeAnnouncement.addEventListener('click', closeAnnouncementModal);
+        document.getElementById('confirm-announcement').addEventListener('click', closeAnnouncementModal);
+        announcementModal.addEventListener('click', (e) => {
+            // 点击模态框背景关闭
+            if (e.target === announcementModal) {
+                closeAnnouncementModal();
+            }
+        });
+
+        // 初始加载 - 显示公告，不执行搜索，保持结果区域隐藏
+        showAnnouncement();
+    </script>
+    </body></html>
